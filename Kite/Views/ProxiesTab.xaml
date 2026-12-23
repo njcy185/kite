@@ -84,6 +84,17 @@
                     </StackPanel>
                 </Grid>
 
+                <Border DockPanel.Dock="Top" Background="{StaticResource WarnSoftBrush}" CornerRadius="6"
+                        Padding="10,8" Margin="0,0,0,10"
+                        Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="开启代理" Command="{Binding StartCommand}"
+                                VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center"
+                                   Text="代理未开启：下面是订阅缓存里的节点，仅供预览；开启代理后才能切换出口。" />
+                    </DockPanel>
+                </Border>
+
                 <TextBlock DockPanel.Dock="Top" Text="双击节点可直接切换为当前出口；延迟取自「测试」页里排在最前的启用测试点"
                            Style="{StaticResource Hint}" Margin="0,0,0,10" />
 

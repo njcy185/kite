@@ -860,6 +860,9 @@ public class MainViewModel : BaseVm
     /// <summary>节点表实际显示的行（按搜索词过滤、可按延迟排序）</summary>
     public ObservableCollection<NodeVm> NodeList { get; } = new();
 
+    /// <summary>内核未运行时的预览节点（来自订阅缓存）</summary>
+    private readonly List<NodeVm> _offlineNodes = new();
+
     public string NodeSearch
     {
         get => _nodeSearch;
@@ -881,9 +884,15 @@ public class MainViewModel : BaseVm
     private void ApplyNodeFilter()
     {
         NodeList.Clear();
-        if (SelectedGroup == null) return;
 
-        IEnumerable<NodeVm> nodes = SelectedGroup.Nodes;
+        // 内核没跑时用订阅缓存的节点做只读预览（不能切换出口）
+        IEnumerable<NodeVm>? nodes = SelectedGroup?.Nodes;
+        if (nodes == null)
+        {
+            if (_core.IsRunning) return;
+            nodes = _offlineNodes;
+        }
+
         var key = NodeSearch.Trim();
         if (key.Length > 0)
         {
@@ -898,6 +907,30 @@ public class MainViewModel : BaseVm
         }
 
         foreach (var node in nodes) NodeList.Add(node);
+    }
+
+    /// <summary>内核未运行时，把订阅缓存里的节点名读出来做预览</summary>
+    private void LoadOfflineNodes()
+    {
+        _offlineNodes.Clear();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var sub in Subscriptions)
+        {
+            foreach (var node in SubscriptionService.LoadCache(sub.Id))
+            {
+                if (!node.Children.TryGetValue("name", out var raw) || raw is not YamlScalarNode scalar
+                    || string.IsNullOrWhiteSpace(scalar.Value)) continue;
+                if (!seen.Add(scalar.Value)) continue;
+
+                var type = "";
+                if (node.Children.TryGetValue("type", out var t) && t is YamlScalarNode ts) type = ts.Value ?? "";
+
+                _offlineNodes.Add(new NodeVm { Name = scalar.Value, Type = type, DelayText = "—" });
+            }
+        }
+
+        ApplyNodeFilter();
     }
 
     public string CurrentNodeText
@@ -1170,6 +1203,7 @@ public class MainViewModel : BaseVm
                 DownSpeedText = "0 B/s";
                 ClearTrafficSamples();
                 RebuildHeroNodes();
+                LoadOfflineNodes();
             }
         });
 
@@ -1783,6 +1817,7 @@ public class MainViewModel : BaseVm
                 Groups.Clear();
                 SelectedGroup = null;
                 RebuildHeroNodes();
+                LoadOfflineNodes();
                 return;
             }
 
@@ -2104,7 +2139,16 @@ public class MainViewModel : BaseVm
         }
     }
 
-    public async Task SelectNodeAsync(NodeVm? node) => await SelectNodeInGroupAsync(SelectedGroup, node);
+    public async Task SelectNodeAsync(NodeVm? node)
+    {
+        if (!_core.IsRunning)
+        {
+            Toast = "代理未开启，先点「开启代理」再切换节点";
+            return;
+        }
+
+        await SelectNodeInGroupAsync(SelectedGroup, node);
+    }
 
     /// <summary>在指定分组里切换节点：代理页双击和概览下拉共用</summary>
     private async Task SelectNodeInGroupAsync(GroupVm? group, NodeVm? node)
@@ -2229,6 +2273,7 @@ public class MainViewModel : BaseVm
         RefreshView(Subscriptions);
 
         if (_core.IsRunning) await ApplyConfigAsync();
+        else LoadOfflineNodes();
     }
 
     private async Task UpdateAllSubscriptionsAsync()
@@ -2255,6 +2300,7 @@ public class MainViewModel : BaseVm
         Toast = $"已删除订阅 {sub.Name}";
 
         if (_core.IsRunning) _ = ApplyConfigAsync();
+        else LoadOfflineNodes();
     }
 
     private async Task AutoUpdateLoopAsync()
