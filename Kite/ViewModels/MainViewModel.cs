@@ -799,6 +799,9 @@ public class MainViewModel : BaseVm
     /// <summary>当前版本号，取自程序集</summary>
     public string AppVersionText => "v" + UpdateChecker.CurrentVersion;
 
+    /// <summary>设置页显示的配置目录，便携模式下会带上标记</summary>
+    public string DataDirText => (Paths.IsPortable ? "便携模式：" : "") + Paths.Root;
+
     public string UpdateText
     {
         get => _updateText;

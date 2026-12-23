@@ -1,9 +1,9 @@
 ; Kite 安装包脚本
-; 用 Inno Setup 6 打开本文件并编译，输出 Kite-Setup-1.1.4.exe
+; 用 Inno Setup 6 打开本文件并编译，输出 Kite-Setup-1.1.5.exe
 ; 需要本文件与 Kite-win-x64 文件夹位于同一目录
 
 #define MyAppName "Kite"
-#define MyAppVersion "1.1.4"
+#define MyAppVersion "1.1.5"
 #define MyAppExeName "Kite.exe"
 
 [Setup]

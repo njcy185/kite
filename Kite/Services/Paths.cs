@@ -38,12 +38,22 @@ public static class Paths
     /// <summary>随程序分发的内核目录</summary>
     public static string BundledCoreDir => Path.Combine(AppDir, "core");
 
+    /// <summary>当前是否跑在便携模式（配置跟在程序目录里的 data\ 下）</summary>
+    public static bool IsPortable { get; }
+
     static Paths()
     {
         var env = Environment.GetEnvironmentVariable("KITE_HOME");
-        Root = string.IsNullOrWhiteSpace(env)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kite")
-            : env;
+        if (!string.IsNullOrWhiteSpace(env))
+        {
+            Root = env;
+        }
+        else
+        {
+            var (root, portable) = ResolveRoot();
+            Root = root;
+            IsPortable = portable;
+        }
 
         WorkDir = Path.Combine(Root, "work");
         CoreDir = Path.Combine(Root, "core");
@@ -55,6 +65,32 @@ public static class Paths
         foreach (var dir in new[] { Root, WorkDir, CoreDir, NodesDir, ProfilesDir, RulesetDir, LogsDir })
         {
             try { Directory.CreateDirectory(dir); } catch { /* 首次运行失败时由调用方处理 */ }
+        }
+    }
+
+    /// <summary>
+    /// 决定配置根目录：程序目录里有 data\ 或 portable.txt 时走便携模式，
+    /// 但程序目录不可写（例如装在 Program Files）时仍退回 %APPDATA%\Kite。
+    /// </summary>
+    private static (string Root, bool Portable) ResolveRoot()
+    {
+        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Kite");
+        var portableDir = Path.Combine(AppDir, "data");
+
+        if (!Directory.Exists(portableDir) && !File.Exists(Path.Combine(AppDir, "portable.txt")))
+            return (appData, false);
+
+        try
+        {
+            Directory.CreateDirectory(portableDir);
+            var probe = Path.Combine(portableDir, ".write-probe");
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return (portableDir, true);
+        }
+        catch
+        {
+            return (appData, false);
         }
     }
 
