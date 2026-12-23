@@ -794,10 +794,19 @@ public class MainViewModel : BaseVm
     private string _updateText = "点「检查更新」查询 GitHub 上的最新版本";
     private bool _updateAvailable;
     private bool _checkingUpdate;
+    private bool _installingUpdate;
     private string _updateUrl = UpdateChecker.ReleasesPage;
+    private UpdateChecker.ReleaseInfo? _updateRelease;
 
     /// <summary>当前版本号，取自程序集</summary>
     public string AppVersionText => "v" + UpdateChecker.CurrentVersion;
+
+    /// <summary>安装版与绿色版的更新方式不同，界面上说明一下</summary>
+    public string UpdateModeText => UpdateInstaller.IsInstalled
+        ? "安装版：下载安装包后自动安装（会弹一次授权）"
+        : "绿色版：下载后自动替换程序文件并重启";
+
+    public bool CanInstallUpdate => _updateAvailable && !_installingUpdate;
 
     /// <summary>设置页显示的配置目录，便携模式下会带上标记</summary>
     public string DataDirText => (Paths.IsPortable ? "便携模式：" : "") + Paths.Root;
@@ -811,7 +820,10 @@ public class MainViewModel : BaseVm
     public bool UpdateAvailable
     {
         get => _updateAvailable;
-        private set => Set(ref _updateAvailable, value);
+        private set
+        {
+            if (Set(ref _updateAvailable, value)) OnPropertyChanged(nameof(CanInstallUpdate));
+        }
     }
 
     private bool _hasPendingChanges;
@@ -1128,6 +1140,7 @@ public class MainViewModel : BaseVm
     public RelayCommand CloseConnectionCommand { get; }
     public RelayCommand CheckUpdateCommand { get; }
     public RelayCommand OpenReleasesCommand { get; }
+    public RelayCommand InstallUpdateCommand { get; }
 
     public MainViewModel()
     {
@@ -1237,6 +1250,7 @@ public class MainViewModel : BaseVm
         CloseConnectionCommand = new RelayCommand(async p => await CloseConnectionAsync(p as ConnectionVm));
         CheckUpdateCommand = new RelayCommand(async _ => await CheckUpdateAsync(silent: false));
         OpenReleasesCommand = new RelayCommand(_ => OpenReleases());
+        InstallUpdateCommand = new RelayCommand(async _ => await InstallUpdateAsync(), _ => CanInstallUpdate);
 
         ReloadCollections();
         RefreshSubscriptionStatus();
@@ -2754,6 +2768,7 @@ public class MainViewModel : BaseVm
             }
 
             _updateUrl = release.Url;
+            _updateRelease = release;
 
             if (release.NoRelease)
             {
@@ -2764,15 +2779,67 @@ public class MainViewModel : BaseVm
 
             UpdateAvailable = release.Newer;
             UpdateText = release.Newer
-                ? $"发现新版本 {release.Version}（当前 {UpdateChecker.CurrentVersion}）"
+                ? $"发现新版本 {release.Version}（当前 {UpdateChecker.CurrentVersion}），可点「立即更新」"
                 : $"已是最新版本（{UpdateChecker.CurrentVersion}）";
 
             if (release.Newer && silent)
-                Toast = $"Kite 有新版本 {release.Version}，可在「设置 → 维护」打开发布页";
+                Toast = $"Kite 有新版本 {release.Version}，可在「设置 → 维护」点「立即更新」";
         }
         finally
         {
             _checkingUpdate = false;
+        }
+    }
+
+    /// <summary>下载并应用更新：绿色版自替换重启，安装版静默跑安装包</summary>
+    private async Task InstallUpdateAsync()
+    {
+        if (_installingUpdate || _updateRelease is not { Newer: true } release) return;
+
+        var asset = UpdateInstaller.PickAsset(release);
+        if (asset == null)
+        {
+            UpdateText = "这个版本没有可用的更新包，请到发布页手动下载";
+            return;
+        }
+
+        _installingUpdate = true;
+        OnPropertyChanged(nameof(CanInstallUpdate));
+
+        try
+        {
+            UpdateText = $"正在下载 {asset.Name}…";
+            var progress = new Progress<string>(p => UpdateText = p);
+            var file = await UpdateInstaller.DownloadAsync(asset, release.Version, progress,
+                _core.IsRunning ? Settings.MixedPort : null, System.Threading.CancellationToken.None);
+
+            if (UpdateInstaller.IsInstalled)
+            {
+                UpdateText = "下载完成，正在启动安装程序…";
+                UpdateInstaller.InstallSetup(file);
+            }
+            else
+            {
+                UpdateText = "下载完成，正在替换程序文件…";
+                UpdateInstaller.InstallPortable(file, release.Version);
+            }
+
+            Toast = UpdateInstaller.IsInstalled
+                ? "已启动安装程序，Kite 即将退出"
+                : "程序即将退出并自动替换文件，完成后会自动重启";
+
+            await Task.Delay(800);
+            (System.Windows.Application.Current as App)?.ExitApp();
+        }
+        catch (Exception ex)
+        {
+            UpdateText = "更新失败：" + ex.Message;
+            Toast = UpdateText;
+        }
+        finally
+        {
+            _installingUpdate = false;
+            OnPropertyChanged(nameof(CanInstallUpdate));
         }
     }
 

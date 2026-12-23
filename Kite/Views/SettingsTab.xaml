@@ -169,6 +169,11 @@
                                 <TextBlock Text="{Binding AppVersionText}" VerticalAlignment="Center" FontWeight="SemiBold"
                                            Margin="0,0,16,0" />
                                 <Button Content="检查更新" Command="{Binding CheckUpdateCommand}" Margin="0,0,8,0" />
+                                <Button Content="立即更新"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding InstallUpdateCommand}"
+                                        Margin="0,0,8,0"
+                                        Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}" />
                                 <Button Content="打开发布页" Command="{Binding OpenReleasesCommand}" Margin="0" />
                                 <Border Style="{StaticResource Tag}" Margin="10,0,0,0"
                                         Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolToVis}}">
@@ -177,6 +182,7 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="{Binding UpdateText}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding UpdateModeText}" Style="{StaticResource Hint}" Margin="0,2,0,0" />
 
                         <TextBlock Text="{Binding DataDirText}" Style="{StaticResource Hint}" Margin="0,10,0,0" />
                         <TextBlock Text="配置目录默认在 %APPDATA%\Kite，包含 settings.json、订阅缓存、导入的配置和内核日志；exe 同级存在 data\ 目录（或 portable.txt）时自动改为便携模式，全部数据写在程序目录下。首次启动会自动创建桌面快捷方式，删掉后可在此重建。"

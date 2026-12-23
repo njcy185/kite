@@ -11,9 +11,9 @@
     <AssemblyName>Kite</AssemblyName>
     <RootNamespace>Kite</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.6</Version>
-    <FileVersion>1.1.6.0</FileVersion>
-    <AssemblyVersion>1.1.6.0</AssemblyVersion>
+    <Version>1.1.7</Version>
+    <FileVersion>1.1.7.0</FileVersion>
+    <AssemblyVersion>1.1.7.0</AssemblyVersion>
     <Product>Kite 代理客户端</Product>
     <AssemblyTitle>Kite</AssemblyTitle>
     <Description>基于 mihomo 内核的 Windows 代理客户端</Description>

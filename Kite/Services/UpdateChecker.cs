@@ -27,6 +27,21 @@ public static class UpdateChecker
 
         /// <summary>仓库还没有发布任何 release</summary>
         public bool NoRelease { get; init; }
+
+        /// <summary>release 附件（安装包 / 绿色包），用于应用内更新</summary>
+        public System.Collections.Generic.List<AssetInfo> Assets { get; init; } = new();
+    }
+
+    public sealed class AssetInfo
+    {
+        public string Name { get; init; } = "";
+        public string Url { get; init; } = "";
+
+        /// <summary>api.github.com 上的下载地址：部分网络下 github.com 不通，但 api 域名可用</summary>
+        public string ApiUrl { get; init; } = "";
+
+        /// <summary>GitHub 给出的 sha256（十六进制），没有时为空串</summary>
+        public string Sha256 { get; init; } = "";
     }
 
     /// <summary>取最新 release；网络或接口异常时返回 null（调用方只提示检查失败）</summary>
@@ -57,13 +72,39 @@ public static class UpdateChecker
             {
                 Version = version,
                 Url = string.IsNullOrWhiteSpace(url) ? ReleasesPage : url,
-                Newer = IsNewer(version, CurrentVersion)
+                Newer = IsNewer(version, CurrentVersion),
+                Assets = ReadAssets(root)
             };
         }
         catch
         {
             return null;
         }
+    }
+
+    private static System.Collections.Generic.List<AssetInfo> ReadAssets(JsonElement root)
+    {
+        var list = new System.Collections.Generic.List<AssetInfo>();
+        if (!root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return list;
+
+        foreach (var a in assets.EnumerateArray())
+        {
+            var name = a.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+            var dl = a.TryGetProperty("browser_download_url", out var d) ? d.GetString() ?? "" : "";
+            var digest = a.TryGetProperty("digest", out var g) ? g.GetString() ?? "" : "";
+            var id = a.TryGetProperty("id", out var i) && i.TryGetInt64(out var assetId) ? assetId : 0;
+            if (name.Length == 0 || dl.Length == 0) continue;
+
+            list.Add(new AssetInfo
+            {
+                Name = name,
+                Url = dl,
+                ApiUrl = id > 0 ? $"https://api.github.com/repos/njcy185/kite/releases/assets/{id}" : "",
+                Sha256 = digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..] : ""
+            });
+        }
+
+        return list;
     }
 
     private static string Normalize(string tag) => tag.Trim().TrimStart('v', 'V');

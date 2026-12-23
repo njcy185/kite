@@ -39,6 +39,8 @@
 
 > **不预置任何数据：** 程序不内置订阅、节点、规则集或测试站点，全部由使用者自行添加，首次启动是空配置。
 
+> **1.1.7：** 应用内一键更新。发现新版本后「设置 → 维护」出现「立即更新」：绿色版自动下载 zip、校验 sha256、退出后替换程序文件并重启（保留 `data\` 配置）；安装版下载 Setup 后静默安装（会弹一次 UAC）。下载优先走 `api.github.com` 的附件地址，`github.com` 不通时也能更新；内核运行时自动经本地端口下载。
+
 > **1.1.6：** 绿色包 `Kite-win-x64.zip` 解压后根目录自带 `data\`，开箱即便携模式，不再需要手动建目录；安装包不带 `data\`。
 
 > **1.1.5：** 自动便携模式：exe 同级存在 `data\` 目录（或 `portable.txt`）时，配置、订阅、内核与日志都写在程序目录，不再影响 `%APPDATA%\Kite`；程序目录不可写时自动退回用户目录。设置页「维护」会显示当前使用的配置目录。
@@ -81,7 +83,7 @@
 ## 分发
 
 - **免安装**：直接分发 `Kite-win-x64.zip`。
-- **安装包**：用 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 打开 `dist\kite.iss` 编译，得到 `Kite-Setup-1.1.6.exe`。
+- **安装包**：用 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 打开 `dist\kite.iss` 编译，得到 `Kite-Setup-1.1.7.exe`。
 - **绿色包**：把 `dist\Kite-win-x64` 整个打进 zip（`Kite-win-x64.zip`）。打包前在该目录里放一个空的 `data\` 目录，解压后即为便携模式；安装包不要带 `data\`，否则会装进 Program Files 并自动退回 `%APPDATA%`。
 
 ## 从源码构建
