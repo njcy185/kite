@@ -149,12 +149,13 @@ public static class SelfTest
             sb.AppendLine($"  @app:no-such-app.exe -> {builder.ResolvePolicy("@app:no-such-app.exe")}（期望回退 {store.Settings.ProxyGroupName}）");
 
             sb.AppendLine();
-            sb.AppendLine("== 3.2 默认测试点 ==");
+            sb.AppendLine("== 3.2 测试点 ==");
             var sites = store.Settings.TestSites ?? new List<TestSite>();
-            sb.AppendLine($"  测试点数量: {sites.Count}（期望 10）");
+            sb.AppendLine($"  当前配置里的测试点: {sites.Count} 个（程序不预置，新建配置为 0）");
             foreach (var s in sites) sb.AppendLine($"  {s.Name}  {s.Url}  启用={s.Enabled}");
 
-            var core = CoreProvisioner.EnsureCore();            if (core == null)
+            var core = CoreProvisioner.EnsureCore();
+            if (core == null)
             {
                 sb.AppendLine("未找到内核，跳过 -t 校验");
             }

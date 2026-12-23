@@ -1,7 +1,8 @@
-# 构建产物
+# 构建产物（安装包脚本 dist/kite.iss 仍然进仓库）
 bin/
 obj/
-dist/
+dist/*
+!dist/kite.iss
 
 # 本地截图与临时文件
 .screenshots/

@@ -39,6 +39,8 @@
 
 > **不预置任何数据：** 程序不内置订阅、节点、规则集或测试站点，全部由使用者自行添加，首次启动是空配置。
 
+> **1.1.3：** 升级 YamlDotNet 16.3.0 → 18.1.2，修掉 NU1903 高危漏洞告警；其余同 1.1.2。
+
 > **1.1.2 新增：** 日志页可读性（按级别着色、搜索词高亮、上翻自动暂停滚动 + 「跳到最新」、导出当前筛选结果）；「设置 → 维护」显示当前版本并提供 GitHub 更新检查。
 
 > **1.1.1 修复：全局模式实际上在直连。** mihomo 的 global 模式只认 `GLOBAL` 这一层总出口，不显式设置时它会停在候选列表第一项 `DIRECT`，于是「选了全局、查 IP 还是本机 IP」，而且在全局模式下「代理」页换节点也不生效。现在切全局、启动内核、恢复代理、更换节点时都会把 `GLOBAL` 固定到主分组（`代理` 页选中的出口），概览的「出口」显示的就是真实生效节点；`GLOBAL` 不再出现在分组列表里。实测：全局模式下 `curl -x 127.0.0.1:7897 ipinfo.io` 出口为日本节点，日志为 `using GLOBAL`；规则模式下 `www.baidu.com match GeoSite(cn) using DIRECT`、`www.google.com using PROXY[日本 C1]`。
@@ -71,7 +73,7 @@
 ## 分发
 
 - **免安装**：直接分发 `Kite-win-x64.zip`。
-- **安装包**：用 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 打开 `dist\kite.iss` 编译，得到 `Kite-Setup-1.1.2.exe`。
+- **安装包**：用 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 打开 `dist\kite.iss` 编译，得到 `Kite-Setup-1.1.3.exe`。
 
 ## 从源码构建
 
