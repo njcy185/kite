@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Kite</AssemblyName>
+    <RootNamespace>Kite</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.1.2</Version>
+    <FileVersion>1.1.2.0</FileVersion>
+    <AssemblyVersion>1.1.2.0</AssemblyVersion>
+    <Product>Kite 代理客户端</Product>
+    <AssemblyTitle>Kite</AssemblyTitle>
+    <Description>基于 mihomo 内核的 Windows 代理客户端</Description>
+    <Company>Kite</Company>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationIcon>assets\kite.ico</ApplicationIcon>
+    <!-- 界面是 WPF，DPI 感知由 app.manifest 声明；WinForms 那句提示不适用 -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="assets\kite.ico" />
+    <Resource Include="assets\kite-logo-128.png" />
+    <Resource Include="assets\kite-logo-64.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+  </ItemGroup>
+
+  <!-- 内核与 Geo 数据随程序一起分发 -->
+  <ItemGroup>
+    <None Update="core\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

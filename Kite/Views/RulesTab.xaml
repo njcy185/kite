@@ -1,0 +1,681 @@
+﻿<UserControl x:Class="Kite.Views.RulesTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+
+        <!-- 页头：标题 + 分段 -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource PageBadge}" Background="{StaticResource WarnSoftBrush}">
+                    <TextBlock Text="&#xE71C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                               Foreground="{StaticResource WarnBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="分流规则" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="应用、站点、手动规则与规则集；改动后点顶栏「应用配置」生效"
+                               Style="{StaticResource Hint}" Margin="0,3,0,0" />
+                </StackPanel>
+            </StackPanel>
+
+            <Border Style="{StaticResource SegmentBar}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="规则条目" Style="{StaticResource Segment}" IsChecked="{Binding IsRuleSectionRules, Mode=TwoWay}" />
+                    <RadioButton Content="远程规则集" Style="{StaticResource Segment}" IsChecked="{Binding IsRuleSectionSets, Mode=TwoWay}" />
+                    <RadioButton Content="基础与导入" Style="{StaticResource Segment}" IsChecked="{Binding IsRuleSectionSources, Mode=TwoWay}" Margin="0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid>
+
+            <!-- ===== 规则条目 ===== -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0"
+                          Visibility="{Binding IsRuleSectionRules, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+
+                    <!-- 添加规则 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource AccentSoftBrush}"
+                                            Visibility="{Binding IsAddModeApp, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE71D;" Foreground="{StaticResource AccentBrush}" />
+                                    </Border>
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource OkSoftBrush}"
+                                            Visibility="{Binding IsAddModeSite, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE774;" Foreground="{StaticResource OkBrush}" />
+                                    </Border>
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource WarnSoftBrush}"
+                                            Visibility="{Binding IsAddModeManual, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE70F;" Foreground="{StaticResource WarnBrush}" />
+                                    </Border>
+                                    <TextBlock Text="添加规则" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="策略可选固定出口，也可跟随已有的应用 / 站点条目"
+                                           Style="{StaticResource Hint}"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+
+                            <Border Style="{StaticResource SegmentBar}" Margin="0,0,0,16">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Content="应用分流" Style="{StaticResource Segment}" IsChecked="{Binding IsAddModeApp, Mode=TwoWay}" />
+                                    <RadioButton Content="站点 / IP" Style="{StaticResource Segment}" IsChecked="{Binding IsAddModeSite, Mode=TwoWay}" />
+                                    <RadioButton Content="手动规则" Style="{StaticResource Segment}" IsChecked="{Binding IsAddModeManual, Mode=TwoWay}" Margin="0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 应用 -->
+                            <StackPanel Visibility="{Binding IsAddModeApp, Converter={StaticResource BoolToVis}}">
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0"
+                                            Content="选择程序文件…"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding AddAppFromFileCommand}" />
+                                    <TextBlock Grid.Column="1" Text="或从运行中的程序里选"
+                                               VerticalAlignment="Center"
+                                               Margin="6,0,12,0"
+                                               Style="{StaticResource Hint}" />
+                                    <ComboBox Grid.Column="2"
+                                              ItemsSource="{Binding RunningProcesses}"
+                                              SelectedItem="{Binding SelectedProcess, Mode=TwoWay}"
+                                              DisplayMemberPath="Display" />
+                                    <Button Grid.Column="3" Content="添加" Command="{Binding AddAppFromProcessCommand}" Margin="10,0,8,0" />
+                                    <Button Grid.Column="4" Content="刷新列表" Command="{Binding RefreshProcessesCommand}" Margin="0" />
+                                </Grid>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="匹配方式" Style="{StaticResource FieldLabel}" />
+                                    <RadioButton Content="按进程名" Style="{StaticResource Segment}" IsChecked="{Binding MatchByName, Mode=TwoWay}" />
+                                    <RadioButton Content="按完整路径" Style="{StaticResource Segment}" IsChecked="{Binding MatchByPath, Mode=TwoWay}" />
+                                    <TextBlock Text="策略" Style="{StaticResource FieldLabel}" Margin="20,0,8,0" />
+                                    <ComboBox Width="230"
+                                              ItemsSource="{Binding PolicyOptions}"
+                                              DisplayMemberPath="Display"
+                                              SelectedValuePath="Value"
+                                              SelectedValue="{Binding NewAppPolicy, Mode=TwoWay}" />
+                                </StackPanel>
+                                <TextBlock Text="按进程名匹配时程序升级或换位置仍然有效；进程匹配依赖内核 find-process-mode: strict（已默认开启）。"
+                                           Style="{StaticResource Hint}" Margin="0,10,0,0" />
+                            </StackPanel>
+
+                            <!-- 站点 / IP -->
+                            <StackPanel Visibility="{Binding IsAddModeSite, Converter={StaticResource BoolToVis}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="164" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="230" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox Grid.Column="0"
+                                              ItemsSource="{Binding SiteMatchTypes}"
+                                              SelectedItem="{Binding NewSiteMatchType, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="2"
+                                             Text="{Binding NewSiteValue, UpdateSourceTrigger=PropertyChanged}"
+                                             Tag="域名或 IP 段" />
+                                    <ComboBox Grid.Column="4"
+                                              ItemsSource="{Binding PolicyOptions}"
+                                              DisplayMemberPath="Display"
+                                              SelectedValuePath="Value"
+                                              SelectedValue="{Binding NewSitePolicy, Mode=TwoWay}" />
+                                    <CheckBox Grid.Column="6" Content="no-resolve" IsChecked="{Binding NewSiteNoResolve, Mode=TwoWay}" />
+                                    <Button Grid.Column="8"
+                                            Content="添加"
+                                            Style="{StaticResource SuccessButton}"
+                                            Command="{Binding AddSiteRuleCommand}"
+                                            Margin="0" />
+                                </Grid>
+                                <TextBlock Text="站点填域名，粘贴完整网址会自动取域名并去掉 www；IP 填地址或网段（如 1.2.3.0/24，缺省掩码会自动补 /32）。"
+                                           Style="{StaticResource Hint}" Margin="0,10,0,0" />
+                            </StackPanel>
+
+                            <!-- 手动规则 -->
+                            <StackPanel Visibility="{Binding IsAddModeManual, Converter={StaticResource BoolToVis}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="164" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="230" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox Grid.Column="0"
+                                              ItemsSource="{Binding RuleTypes}"
+                                              SelectedItem="{Binding NewRuleType, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="2"
+                                             Text="{Binding NewRuleValue, UpdateSourceTrigger=PropertyChanged}"
+                                             Tag="域名 / IP 段 / 端口" />
+                                    <ComboBox Grid.Column="4"
+                                              ItemsSource="{Binding PolicyOptions}"
+                                              DisplayMemberPath="Display"
+                                              SelectedValuePath="Value"
+                                              SelectedValue="{Binding NewRulePolicy, Mode=TwoWay}" />
+                                    <CheckBox Grid.Column="6" Content="no-resolve" IsChecked="{Binding NewRuleNoResolve, Mode=TwoWay}" />
+                                    <Button Grid.Column="8"
+                                            Content="添加"
+                                            Style="{StaticResource WarnSoftButton}"
+                                            Command="{Binding AddRuleCommand}"
+                                            Margin="0" />
+                                </Grid>
+                                <TextBlock Text="类型可选 DOMAIN-SUFFIX / DOMAIN-KEYWORD / IP-CIDR / GEOIP / GEOSITE / DST-PORT 等。"
+                                           Style="{StaticResource Hint}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 应用分流列表 -->
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,14,18,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource AccentSoftBrush}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE71D;" Foreground="{StaticResource AccentBrush}" />
+                                    </Border>
+                                    <TextBlock Text="应用分流" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding AppRules.Count, StringFormat={}{0} 条}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="指定程序单独走代理或直连"
+                                           Style="{StaticResource Hint}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <DataGrid ItemsSource="{Binding AppRules}" MaxHeight="220">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="启用" Width="56">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="进程名" Binding="{Binding ProcessName}" Width="150" />
+                                    <DataGridTextColumn Header="完整路径" Binding="{Binding ProcessPath}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding ProcessPath}" />
+                                                <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="匹配" Binding="{Binding MatchDisplay}" Width="80" />
+                                    <DataGridTemplateColumn Header="策略" Width="230">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox ItemsSource="{Binding DataContext.PolicyOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          DisplayMemberPath="Display"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding Policy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          MinHeight="30" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="操作" Width="78">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="删除"
+                                                        Style="{StaticResource RowDangerButton}"
+                                                        Command="{Binding DataContext.DeleteAppRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 站点 / IP 分流列表 -->
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,14,18,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource OkSoftBrush}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE774;" Foreground="{StaticResource OkBrush}" />
+                                    </Border>
+                                    <TextBlock Text="站点 / IP 分流" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource OkSoftBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SiteRules.Count, StringFormat={}{0} 条}" FontSize="11" Foreground="{StaticResource OkBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="域名与 IP 段单独指定策略"
+                                           Style="{StaticResource Hint}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <DataGrid ItemsSource="{Binding SiteRules}" MaxHeight="220">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="启用" Width="56">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="类型" Binding="{Binding KindDisplay}" Width="70" />
+                                    <DataGridTextColumn Header="内容" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTextColumn Header="匹配" Binding="{Binding MatchDisplay}" Width="200" />
+                                    <DataGridTemplateColumn Header="策略" Width="230">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox ItemsSource="{Binding DataContext.PolicyOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          DisplayMemberPath="Display"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding Policy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          MinHeight="30" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="操作" Width="78">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="删除"
+                                                        Style="{StaticResource RowDangerButton}"
+                                                        Command="{Binding DataContext.DeleteSiteRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 手动规则列表 -->
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,14,18,10">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource WarnSoftBrush}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE70F;" Foreground="{StaticResource WarnBrush}" />
+                                    </Border>
+                                    <TextBlock Text="手动规则" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource WarnSoftBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CustomRules.Count, StringFormat={}{0} 条}" FontSize="11" Foreground="{StaticResource WarnBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="优先级最高，先于其它规则"
+                                           Style="{StaticResource Hint}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <DataGrid ItemsSource="{Binding CustomRules}" MaxHeight="220">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="启用" Width="56">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="160" />
+                                    <DataGridTextColumn Header="内容" Binding="{Binding Value}" Width="*" />
+                                    <DataGridTemplateColumn Header="策略" Width="230">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox ItemsSource="{Binding DataContext.PolicyOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          DisplayMemberPath="Display"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding Policy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          MinHeight="30" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="操作" Width="78">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="删除"
+                                                        Style="{StaticResource RowDangerButton}"
+                                                        Command="{Binding DataContext.DeleteRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== 远程规则集 ===== -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0"
+                          Visibility="{Binding IsRuleSectionSets, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <Border Style="{StaticResource CardIcon}" Background="{StaticResource PurpleSoftBrush}">
+                                    <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE896;" Foreground="{StaticResource PurpleBrush}" />
+                                </Border>
+                                <TextBlock Text="添加规则集" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="规则集由内核联网拉取并缓存，适合大量域名 / IP 规则。内置 Loyalsoldier、MetaCubeX、ACL4SSR 等预设。"
+                                       Style="{StaticResource Hint}" Margin="0,4,0,16" />
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="340" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0"
+                                          ItemsSource="{Binding Presets}"
+                                          SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                                          DisplayMemberPath="Name" />
+                                <Button Grid.Column="2"
+                                        Content="添加预设"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding AddPresetCommand}"
+                                        Margin="0" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Text="{Binding NewProviderName, UpdateSourceTrigger=PropertyChanged}" Tag="名称" />
+                                <TextBox Grid.Column="2" Text="{Binding NewProviderUrl, UpdateSourceTrigger=PropertyChanged}" Tag="规则集地址" />
+                                <ComboBox Grid.Column="4" ItemsSource="{Binding Behaviors}" SelectedItem="{Binding NewProviderBehavior, Mode=TwoWay}" />
+                                <ComboBox Grid.Column="6" ItemsSource="{Binding Formats}" SelectedItem="{Binding NewProviderFormat, Mode=TwoWay}" />
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="230" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="策略" Style="{StaticResource FieldLabel}" />
+                                <ComboBox Grid.Column="2"
+                                          ItemsSource="{Binding PolicyOptions}"
+                                          DisplayMemberPath="Display"
+                                          SelectedValuePath="Value"
+                                          SelectedValue="{Binding NewProviderPolicy, Mode=TwoWay}" />
+                                <CheckBox Grid.Column="4" Content="no-resolve（仅 ipcidr）"
+                                          IsChecked="{Binding NewProviderNoResolve, Mode=TwoWay}" />
+                                <Button Grid.Column="6"
+                                        Content="自定义添加"
+                                        Style="{StaticResource AccentSoftButton}"
+                                        Command="{Binding AddProviderCommand}"
+                                        Margin="0" />
+                            </Grid>
+
+                            <TextBlock Text="行为：domain / ipcidr / classical；格式：text / yaml / mrs。地址访问慢时，可把 raw.githubusercontent.com 换成 cdn.jsdelivr.net/gh/… 镜像。"
+                                       Style="{StaticResource Hint}" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,14,18,10">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource PurpleSoftBrush}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE896;" Foreground="{StaticResource PurpleBrush}" />
+                                    </Border>
+                                    <TextBlock Text="已添加的规则集" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource PurpleSoftBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Providers.Count, StringFormat={}{0} 条}" FontSize="11" Foreground="{StaticResource PurpleBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="新增或删除后点「应用配置」生效"
+                                               Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="全部更新"
+                                            Command="{Binding UpdateAllProvidersCommand}"
+                                            Margin="0" />
+                                </StackPanel>
+                            </Grid>
+                            <DataGrid ItemsSource="{Binding Providers}" MaxHeight="520">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="启用" Width="56">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="150" />
+                                    <DataGridTextColumn Header="地址" Binding="{Binding Url}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Url}" />
+                                                <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="行为" Binding="{Binding Behavior}" Width="86" />
+                                    <DataGridTextColumn Header="格式" Binding="{Binding Format}" Width="66" />
+                                    <DataGridTemplateColumn Header="更新状态" Width="140">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding LastUpdate, StringFormat='{}{0:MM-dd HH:mm}', TargetNullValue=从未更新}"
+                                                               FontSize="12" Foreground="{StaticResource SubTextBrush}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding LastError}" FontSize="11"
+                                                               Foreground="{StaticResource DangerBrush}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="策略" Width="230">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox ItemsSource="{Binding DataContext.PolicyOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          DisplayMemberPath="Display"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding Policy, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          MinHeight="30" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="操作" Width="150">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="更新"
+                                                            Style="{StaticResource LinkButton}"
+                                                            Foreground="{StaticResource AccentBrush}"
+                                                            Command="{Binding DataContext.UpdateProviderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="删除"
+                                                            Style="{StaticResource RowDangerButton}"
+                                                            Command="{Binding DataContext.DeleteProviderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== 基础与导入 ===== -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0"
+                          Visibility="{Binding IsRuleSectionSources, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+
+                    <!-- 基础分流 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <Border Style="{StaticResource CardIcon}" Background="{StaticResource TealSoftBrush}">
+                                    <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE8AB;" Foreground="{StaticResource TealBrush}" />
+                                </Border>
+                                <TextBlock Text="基础分流" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="兜底规则：局域网与国内地址直连，其余走代理。依赖随程序分发的 geoip.dat 与 geosite.dat，无需联网。"
+                                       Style="{StaticResource Hint}" Margin="0,4,0,10" />
+                            <CheckBox Style="{StaticResource Switch}"
+                                      Content="启用基础分流（局域网与国内地址直连，其余走代理）"
+                                      IsChecked="{Binding Settings.EnableBasicRules, Mode=TwoWay}" />
+                            <CheckBox Style="{StaticResource Switch}"
+                                      Content="拦截广告与追踪域名"
+                                      IsChecked="{Binding Settings.BlockAds, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 导入配置 -->
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource SlateSoftBrush}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE8B5;" Foreground="{StaticResource SlateBrush}" />
+                                    </Border>
+                                    <TextBlock Text="导入 Clash 配置" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource SlateSoftBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Profiles.Count, StringFormat={}{0} 份}" FontSize="11" Foreground="{StaticResource SlateBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button Content="导入配置文件…" Style="{StaticResource PrimaryButton}" Command="{Binding ImportProfileCommand}" />
+                                    <Button Content="取消使用" Command="{Binding ClearProfileCommand}" Margin="0" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="导入配置里的节点、分组和规则会与订阅节点、本程序规则合并使用；配置里的分组名会出现在策略下拉里。"
+                                       Style="{StaticResource Hint}" Margin="0,6,0,10" />
+
+                            <DataGrid ItemsSource="{Binding Profiles}" MaxHeight="260">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="状态" Width="70">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="使用中" Foreground="{StaticResource OkBrush}" FontWeight="SemiBold">
+                                                    <TextBlock.Visibility>
+                                                        <MultiBinding Converter="{StaticResource EqToVis}">
+                                                            <Binding Path="Id" />
+                                                            <Binding Path="DataContext.Settings.ActiveProfileId"
+                                                                     RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Visibility>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Header="节点数" Binding="{Binding ProxyCount}" Width="80" />
+                                    <DataGridTextColumn Header="规则数" Binding="{Binding RuleCount}" Width="80" />
+                                    <DataGridTextColumn Header="导入时间"
+                                                        Binding="{Binding ImportedAt, StringFormat='{}{0:MM-dd HH:mm}'}"
+                                                        Width="118" />
+                                    <DataGridTemplateColumn Header="操作" Width="134">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="使用"
+                                                            Style="{StaticResource NodeUseButton}"
+                                                            Command="{Binding DataContext.UseProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="删除"
+                                                            Style="{StaticResource RowDangerButton}"
+                                                            Command="{Binding DataContext.DeleteProfileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 内核实际生效规则 -->
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,14,18,10">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource CardIcon}" Background="{StaticResource AccentSoftBrush}">
+                                        <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE946;" Foreground="{StaticResource AccentBrush}" />
+                                    </Border>
+                                    <TextBlock Text="内核生效规则" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ActiveRules.Count, StringFormat={}{0} 条}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <Button Content="刷新" Command="{Binding RefreshRulesCommand}"
+                                        HorizontalAlignment="Right" Margin="0" />
+                            </Grid>
+                            <TextBlock DockPanel.Dock="Top" Text="内核当前实际加载的规则表；内核运行后点「刷新」查看"
+                                       Style="{StaticResource Hint}" Margin="0,0,0,8" />
+
+                            <DataGrid ItemsSource="{Binding ActiveRules}" MaxHeight="260">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="180" />
+                                    <DataGridTextColumn Header="内容" Binding="{Binding Payload}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding Payload}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="策略" Binding="{Binding Proxy}" Width="200">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 优先级 -->
+                    <Border Style="{StaticResource FlatCard}" Margin="0,14,0,0" Padding="16,12">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource CardIcon}" Width="24" Height="24" CornerRadius="7" Margin="0,0,10,0"
+                                    Background="{StaticResource SlateSoftBrush}">
+                                <TextBlock Style="{StaticResource CardIconGlyph}" Text="&#xE946;" FontSize="12"
+                                           Foreground="{StaticResource SlateBrush}" />
+                            </Border>
+                            <TextBlock Text="规则优先级" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="手动规则 &gt; 应用分流 &gt; 站点 / IP &gt; 远程规则集 &gt; 导入配置自带规则 &gt; 基础分流 &gt; MATCH（主分组）"
+                                       Style="{StaticResource Hint}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+
+        </Grid>
+    </DockPanel>
+</UserControl>
+

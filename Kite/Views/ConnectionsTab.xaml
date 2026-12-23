@@ -1,0 +1,139 @@
+<UserControl x:Class="Kite.Views.ConnectionsTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource Card}" Padding="18,14,18,10">
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="活动连接" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ConnectionsView.Count, StringFormat={}· {0} 条}"
+                               Style="{StaticResource Hint}" Margin="8,1,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="刷新" Command="{Binding RefreshConnectionsCommand}" />
+                    <Button Content="关闭全部连接" Command="{Binding CloseAllConnectionsCommand}" Margin="0" />
+                </StackPanel>
+            </Grid>
+
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal">
+                    <TextBox Width="210"
+                             Text="{Binding ConnectionSearch, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="搜索主机 / 规则 / 进程 / 链路" />
+
+                    <TextBlock Text="进程" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,6,0" />
+                    <ComboBox Width="140"
+                              ItemsSource="{Binding ConnectionProcessOptions}"
+                              SelectedItem="{Binding ConnectionProcessFilter, Mode=TwoWay}"
+                              ToolTip="只看某个程序发起的连接" />
+
+                    <TextBlock Text="规则" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,6,0" />
+                    <ComboBox Width="140"
+                              ItemsSource="{Binding ConnectionRuleOptions}"
+                              SelectedItem="{Binding ConnectionRuleFilter, Mode=TwoWay}"
+                              ToolTip="按命中的规则类型筛选" />
+
+                    <TextBlock Text="排序" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,6,0" />
+                    <ComboBox Width="162"
+                              ItemsSource="{Binding ConnectionSortOptions}"
+                              SelectedItem="{Binding ConnectionSort, Mode=TwoWay}"
+                              ToolTip="按流量或首次发现时间排序" />
+                </StackPanel>
+            </Grid>
+
+            <Grid>
+                <DataGrid ItemsSource="{Binding ConnectionsView}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="目标主机" Binding="{Binding Host}" Width="*">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding Host}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTemplateColumn Header="进程" Width="110" SortMemberPath="Process">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding ProcessText}" FontSize="12"
+                                               Foreground="{StaticResource SubTextBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Process}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="协议" Binding="{Binding Network}" Width="56" SortMemberPath="Network" />
+                        <DataGridTextColumn Header="命中规则" Binding="{Binding Rule}" Width="150" SortMemberPath="Rule">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding Rule}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="链路" Binding="{Binding Chains}" Width="140" SortMemberPath="Chains">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding Chains}" />
+                                    <Setter Property="Foreground" Value="{StaticResource SubTextBrush}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTemplateColumn Header="流量（↓/↑）" Width="128" SortMemberPath="Total">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center" ToolTip="{Binding TrafficTooltip}">
+                                        <TextBlock Text="{Binding DownText}" FontSize="12"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding UpText}" FontSize="11"
+                                                   Foreground="{StaticResource SubTextBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="发现" Binding="{Binding SeenText}" Width="72" SortMemberPath="FirstSeen">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+                                    <Setter Property="FontSize" Value="12" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTemplateColumn Header="操作" Width="76">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="断开"
+                                            Style="{StaticResource RowDangerButton}"
+                                            Command="{Binding DataContext.CloseConnectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <TextBlock Text="内核运行后可查看活动连接"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsStopped}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

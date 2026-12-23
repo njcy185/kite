@@ -1,0 +1,12 @@
+# 构建产物
+bin/
+obj/
+dist/
+
+# 本地截图与临时文件
+.screenshots/
+*.user
+.vs/
+
+# 内核与 Geo 数据（约 86 MB，靠「设置 → 维护 → 下载内核与数据」或自行放置获取）
+Kite/core/

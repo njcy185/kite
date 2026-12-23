@@ -1,0 +1,171 @@
+<UserControl x:Class="Kite.Views.TestTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+
+        <!-- 页头 -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource PageBadge}" Background="{StaticResource PurpleSoftBrush}">
+                    <TextBlock Text="&#xEC4A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                               Foreground="{StaticResource PurpleBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="测试" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="维护测试站点，验证直连与代理链路是否可用" Style="{StaticResource Hint}" Margin="0,3,0,0" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock Text="测试中，请稍候…"
+                           Style="{StaticResource Hint}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0"
+                           Visibility="{Binding IsTestingSites, Converter={StaticResource BoolToVis}}" />
+                <Button Content="开始测试"
+                        Style="{StaticResource PrimaryButton}"
+                        Command="{Binding RunSiteTestCommand}"
+                        Margin="0" />
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+            <StackPanel>
+
+                <!-- 测试点 -->
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="测试点" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="节点测速和连通性测试都用这里的站点。排在最前的启用测试点决定节点列表里显示的延迟，可用 ↑ ↓ 调整顺序。"
+                                   Style="{StaticResource Hint}" Margin="0,4,0,14" />
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="170" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Text="{Binding NewTestSiteName, UpdateSourceTrigger=PropertyChanged}" Tag="名称（可留空）" />
+                            <TextBox Grid.Column="2" Text="{Binding NewTestSiteUrl, UpdateSourceTrigger=PropertyChanged}" Tag="例如 https://github.com" />
+                            <Button Grid.Column="4"
+                                    Content="添加"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding AddTestSiteCommand}" />
+                            <Button Grid.Column="6"
+                                    Content="恢复默认"
+                                    Command="{Binding ResetTestSitesCommand}"
+                                    Margin="0" />
+                        </Grid>
+
+                        <DataGrid ItemsSource="{Binding TestSites}" MaxHeight="320">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="启用" Width="56">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="170" />
+                                <DataGridTextColumn Header="地址" Binding="{Binding Url}" Width="*" />
+                                <DataGridTemplateColumn Header="操作" Width="150">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Content="↑"
+                                                        Style="{StaticResource LinkButton}"
+                                                        ToolTip="上移（更靠前的启用项优先决定节点延迟）"
+                                                        Command="{Binding DataContext.MoveTestSiteUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Content="↓"
+                                                        Style="{StaticResource LinkButton}"
+                                                        ToolTip="下移"
+                                                        Command="{Binding DataContext.MoveTestSiteDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Content="删除"
+                                                        Style="{StaticResource RowDangerButton}"
+                                                        Command="{Binding DataContext.DeleteTestSiteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 连通性测试结果 -->
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,14,18,10">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                            <TextBlock Text="连通性测试" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                            <TextBlock Text="每个测试点各测两次：直连、经本机内核代理端口"
+                                       Style="{StaticResource Hint}"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding SiteTestResults}" MaxHeight="340">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="站点" Binding="{Binding Name}" Width="140" />
+                                    <DataGridTextColumn Header="地址" Binding="{Binding Url}" Width="*" />
+                                    <DataGridTemplateColumn Header="直连" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding DirectText}"
+                                                           Foreground="{Binding DirectBrush}"
+                                                           FontWeight="SemiBold" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="经代理" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ProxyText}"
+                                                           Foreground="{Binding ProxyBrush}"
+                                                           FontWeight="SemiBold" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="结论" Width="220">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Verdict}"
+                                                           Foreground="{Binding VerdictBrush}"
+                                                           FontWeight="SemiBold" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="点右上角「开始测试」，结果会列在这里"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SiteTestResults.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

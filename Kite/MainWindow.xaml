@@ -1,0 +1,82 @@
+﻿<Window x:Class="Kite.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Kite.Views"
+        Title="Kite"
+        Height="820"
+        Width="1240"
+        MinHeight="660"
+        MinWidth="1040"
+        WindowStartupLocation="CenterScreen"
+        Icon="assets/kite.ico"
+        Background="{StaticResource BgBrush}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        Closing="Window_Closing">
+
+    <TabControl Style="{StaticResource NavTabControl}">
+        <TabItem AutomationProperties.Name="概览" TabIndex="0">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE80F;" Style="{StaticResource NavGlyph}" />
+                    <TextBlock Text="概览" Style="{StaticResource NavItemText}" />
+                </StackPanel>
+            </TabItem.Header>
+            <views:OverviewTab />
+        </TabItem>
+
+        <TabItem AutomationProperties.Name="代理" TabIndex="1">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE774;" Style="{StaticResource NavGlyph}" />
+                    <TextBlock Text="代理" Style="{StaticResource NavItemText}" />
+                </StackPanel>
+            </TabItem.Header>
+            <views:ProxyTab />
+        </TabItem>
+
+        <TabItem AutomationProperties.Name="分流规则" TabIndex="2">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE71C;" Style="{StaticResource NavGlyph}" />
+                    <TextBlock Text="分流规则" Style="{StaticResource NavItemText}" />
+                </StackPanel>
+            </TabItem.Header>
+            <views:RulesTab />
+        </TabItem>
+
+        <TabItem AutomationProperties.Name="测试" TabIndex="3">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xEC4A;" Style="{StaticResource NavGlyph}" />
+                    <TextBlock Text="测试" Style="{StaticResource NavItemText}" />
+                </StackPanel>
+            </TabItem.Header>
+            <views:TestTab />
+        </TabItem>
+
+        <TabItem AutomationProperties.Name="连接与日志" TabIndex="4">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE81C;" Style="{StaticResource NavGlyph}" />
+                    <TextBlock Text="连接与日志" Style="{StaticResource NavItemText}" />
+                </StackPanel>
+            </TabItem.Header>
+            <views:MonitorTab />
+        </TabItem>
+
+        <TabItem AutomationProperties.Name="设置" TabIndex="5">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource NavGlyph}" />
+                    <TextBlock Text="设置" Style="{StaticResource NavItemText}" />
+                </StackPanel>
+            </TabItem.Header>
+            <views:SettingsTab />
+        </TabItem>
+    </TabControl>
+</Window>
+

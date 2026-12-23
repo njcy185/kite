@@ -1,0 +1,33 @@
+<UserControl x:Class="Kite.Views.MonitorTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Kite.Views">
+    <DockPanel>
+
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource PageBadge}" Background="{StaticResource TealSoftBrush}">
+                    <TextBlock Text="&#xE81C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                               Foreground="{StaticResource TealBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="连接与日志" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="查看当前活动连接与内核运行日志" Style="{StaticResource Hint}" Margin="0,3,0,0" />
+                </StackPanel>
+            </StackPanel>
+
+            <Border Style="{StaticResource SegmentBar}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="活动连接" Style="{StaticResource Segment}" IsChecked="{Binding IsMonitorConns, Mode=TwoWay}" />
+                    <RadioButton Content="内核日志" Style="{StaticResource Segment}" IsChecked="{Binding IsMonitorLogs, Mode=TwoWay}" Margin="0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid>
+            <views:ConnectionsTab Visibility="{Binding IsMonitorConns, Converter={StaticResource BoolToVis}}" />
+            <views:LogsTab Visibility="{Binding IsMonitorLogs, Converter={StaticResource BoolToVis}}" />
+        </Grid>
+    </DockPanel>
+</UserControl>
