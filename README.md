@@ -74,10 +74,13 @@
 
 配置与缓存默认在 `%APPDATA%\Kite`。想让它跟着程序走，在 exe 同级建一个 `data` 目录（或放一个空的 `portable.txt`），程序启动时自动进入便携模式，全部数据写进 `data\`；程序目录不可写（例如装在 Program Files）时会自动退回 `%APPDATA%\Kite`。也可以用环境变量 `KITE_HOME` 指定任意目录，优先级最高。设置页「维护」里会显示当前实际使用的目录。
 
+绿色包 `Kite-win-x64.zip` 解压后根目录已经自带 `data\`（里面有一份说明），所以**默认就是便携模式**，拷到 U 盘也能直接用；不需要时删掉 `data` 目录即可回到 `%APPDATA%\Kite`。
+
 ## 分发
 
 - **免安装**：直接分发 `Kite-win-x64.zip`。
 - **安装包**：用 [Inno Setup 6](https://jrsoftware.org/isinfo.php) 打开 `dist\kite.iss` 编译，得到 `Kite-Setup-1.1.5.exe`。
+- **绿色包**：把 `dist\Kite-win-x64` 整个打进 zip（`Kite-win-x64.zip`）。打包前在该目录里放一个空的 `data\` 目录，解压后即为便携模式；安装包不要带 `data\`，否则会装进 Program Files 并自动退回 `%APPDATA%`。
 
 ## 从源码构建
 
