@@ -92,7 +92,13 @@ public static class UpdateInstaller
         Directory.CreateDirectory(dir);
         var file = Path.Combine(dir, asset.Name);
 
-        var handler = new HttpClientHandler();
+        // 明确指定代理：内核没开时一律直连，避免继承到已经失效的系统代理（那时会一直“0 速度”）
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = true,
+            ConnectTimeout = TimeSpan.FromSeconds(20),
+            UseProxy = proxyPort is > 0
+        };
         if (proxyPort is > 0)
             handler.Proxy = new System.Net.WebProxy($"http://127.0.0.1:{proxyPort}");
 
@@ -104,7 +110,20 @@ public static class UpdateInstaller
         if (url.Contains("/releases/assets/", StringComparison.OrdinalIgnoreCase))
             req.Headers.TryAddWithoutValidation("Accept", "application/octet-stream");
 
-        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        using var connect = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        connect.CancelAfter(TimeSpan.FromSeconds(60));
+
+        HttpResponseMessage resp;
+        try
+        {
+            resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, connect.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new IOException("连接 GitHub 超时（60 秒没有响应）。建议先开启代理，再点「立即更新」。");
+        }
+
+        using var _resp = resp;
         resp.EnsureSuccessStatusCode();
 
         var total = resp.Content.Headers.ContentLength ?? 0;
