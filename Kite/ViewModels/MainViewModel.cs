@@ -323,9 +323,6 @@ public class MainViewModel : BaseVm
     /// <summary>全局模式下 GLOBAL selector 的当前出口（应用会把它固定在主分组上）</summary>
     private string _globalExit = "";
 
-    private bool _isPaused;
-    private bool _proxyWasOnBeforePause;
-    private string _modeBeforePause = "rule";
     private ProcessVm? _selectedProcess;
     private bool _matchByPath;
     private string _newAppPolicy = "PROXY";
@@ -619,33 +616,13 @@ public class MainViewModel : BaseVm
 
     public bool IsRunning => _core.IsRunning;
 
-    /// <summary>内核在跑且没有暂停（顶栏“运行中”小标签用）</summary>
-    public bool IsRunningNormal => _core.IsRunning && !IsPaused;
+    /// <summary>代理已开启（内核在跑）</summary>
+    public bool IsRunningNormal => _core.IsRunning;
 
-    /// <summary>内核没在跑（顶栏“内核未运行”小标签用）</summary>
+    /// <summary>代理未开启（内核没在跑）</summary>
     public bool IsStopped => !_core.IsRunning;
 
-    /// <summary>代理已暂停：内核在跑，但全部直连，不占用任何代理链路</summary>
-    public bool IsPaused
-    {
-        get => _isPaused;
-        private set
-        {
-            if (!Set(ref _isPaused, value)) return;
-            OnPropertyChanged(nameof(StatusText));
-            OnPropertyChanged(nameof(CanPause));
-            OnPropertyChanged(nameof(CanResume));
-            OnPropertyChanged(nameof(IsRunningNormal));
-        }
-    }
-
-    public bool CanPause => IsRunning && !IsPaused;
-
-    public bool CanResume => IsRunning && IsPaused;
-
-    public string StatusText => !_core.IsRunning
-        ? "内核未运行"
-        : (IsPaused ? "代理已暂停（全部直连）" : "内核运行中");
+    public string StatusText => _core.IsRunning ? "代理已开启" : "代理未开启";
 
     public string CoreVersion
     {
@@ -659,15 +636,9 @@ public class MainViewModel : BaseVm
         set
         {
             if (value == _systemProxyOn) return;
-            if (value && IsPaused)
-            {
-                Toast = "代理已暂停，请先点“恢复代理”";
-                OnPropertyChanged();
-                return;
-            }
             if (value && !_core.IsRunning)
             {
-                Toast = "请先启动内核，再开启系统代理";
+                Toast = "请先开启代理，再打开系统代理";
                 OnPropertyChanged();
                 return;
             }
@@ -1109,8 +1080,6 @@ public class MainViewModel : BaseVm
     public RelayCommand TestAllDelaysCommand { get; }
     public RelayCommand SelectNodeCommand { get; }
 
-    public RelayCommand PauseCommand { get; }
-    public RelayCommand ResumeCommand { get; }
     public RelayCommand AddAppFromFileCommand { get; }
     public RelayCommand AddAppFromProcessCommand { get; }
     public RelayCommand DeleteAppRuleCommand { get; }
@@ -1172,8 +1141,6 @@ public class MainViewModel : BaseVm
             OnPropertyChanged(nameof(IsRunningNormal));
             OnPropertyChanged(nameof(IsStopped));
             OnPropertyChanged(nameof(StatusText));
-            OnPropertyChanged(nameof(CanPause));
-            OnPropertyChanged(nameof(CanResume));
             if (!_core.IsRunning)
             {
                 Groups.Clear();
@@ -1197,8 +1164,8 @@ public class MainViewModel : BaseVm
             AddTrafficSample(up, down);
         });
 
-        StartCommand = new RelayCommand(async _ => await StartCoreAsync());
-        StopCommand = new RelayCommand(async _ => await StopCoreAsync());
+        StartCommand = new RelayCommand(async _ => await EnableProxyAsync());
+        StopCommand = new RelayCommand(async _ => await DisableProxyAsync());
         ApplyCommand = new RelayCommand(async _ => await ApplyConfigAsync());
         RefreshProxiesCommand = new RelayCommand(async _ => await RefreshProxiesAsync());
 
@@ -1206,8 +1173,6 @@ public class MainViewModel : BaseVm
         TestAllDelaysCommand = new RelayCommand(async _ => await TestAllDelaysAsync());
         SelectNodeCommand = new RelayCommand(async p => await SelectNodeAsync(p as NodeVm));
 
-        PauseCommand = new RelayCommand(async _ => await PauseAsync());
-        ResumeCommand = new RelayCommand(async _ => await ResumeAsync());
         AddAppFromFileCommand = new RelayCommand(_ => AddAppFromFile());
         AddAppFromProcessCommand = new RelayCommand(_ => AddAppFromProcess());
         DeleteAppRuleCommand = new RelayCommand(p => DeleteAppRule(p as AppRule));
@@ -1272,7 +1237,6 @@ public class MainViewModel : BaseVm
 
         ReloadCollections();
         RefreshSubscriptionStatus();
-        _isPaused = Settings.IsPaused;
         _systemProxyOn = SystemProxy.IsEnabled();
         RefreshProcesses();
     }
@@ -1283,11 +1247,7 @@ public class MainViewModel : BaseVm
     {
         StartStatusTimer();
 
-        if (Settings.AutoStartCore)
-        {
-            await StartCoreAsync();
-            if (Settings.SystemProxyOnStart && _core.IsRunning && !IsPaused) SystemProxyOn = true;
-        }
+        if (Settings.AutoEnableProxyOnStart) await EnableProxyAsync();
 
         _ = Task.Run(AutoUpdateLoopAsync);
         _ = CheckUpdateAsync(silent: true);
@@ -1393,16 +1353,6 @@ public class MainViewModel : BaseVm
     {
         try
         {
-            // 启动即视为恢复：清掉暂停状态
-            if (IsPaused)
-            {
-                Settings.IsPaused = false;
-                Settings.Mode = _modeBeforePause;
-                IsPaused = false;
-                _store.SaveSettings();
-                NotifyMode();
-            }
-
             Toast = "正在启动内核…";
             var (ok, message) = await _core.StartAsync();
 
@@ -1452,15 +1402,6 @@ public class MainViewModel : BaseVm
 
             await _core.StopAsync();
 
-            if (IsPaused)
-            {
-                Settings.IsPaused = false;
-                Settings.Mode = _modeBeforePause;
-                IsPaused = false;
-                _store.SaveSettings();
-                NotifyMode();
-            }
-
             Toast = "内核已停止，代理链路已全部清理";
             OnPropertyChanged(nameof(IsRunning));
             OnPropertyChanged(nameof(IsRunningNormal));
@@ -1500,13 +1441,6 @@ public class MainViewModel : BaseVm
 
     private async Task SetModeAsync(string mode)
     {
-        if (IsPaused)
-        {
-            Toast = "代理已暂停，请先点“恢复代理”";
-            NotifyMode();
-            return;
-        }
-
         var previous = Settings.Mode;
         Settings.Mode = mode;
         _store.SaveSettings();
@@ -1554,88 +1488,27 @@ public class MainViewModel : BaseVm
         OnPropertyChanged(nameof(ModeText));
     }
 
-    // ---------- 暂停与恢复 ----------
+    // ---------- 开启 / 关闭代理 ----------
 
-    /// <summary>
-    /// 暂停代理：内核继续运行但全部直连，同时关闭系统代理与 TUN，并清理全部已建立的代理链路。
-    /// </summary>
-    public async Task PauseAsync()
+    /// <summary>开启代理：启动内核，再把系统代理指向本地端口</summary>
+    public async Task EnableProxyAsync()
     {
-        if (!_core.IsRunning || IsPaused) return;
+        if (!_core.IsRunning) await StartCoreAsync();
+        if (!_core.IsRunning) return;
 
-        try
-        {
-            _proxyWasOnBeforePause = _systemProxyOn;
-            _modeBeforePause = Settings.Mode;
-
-            Settings.IsPaused = true;
-            Settings.Mode = "direct";
-            IsPaused = true;
-            _store.SaveSettings();
-            NotifyMode();
-
-            if (Settings.EnableTun)
-            {
-                // 重载后 TUN 被撤掉，配置里已经是 direct 模式
-                await _core.ReloadWithTunAsync(false);
-                await Task.Delay(400);
-            }
-            else
-            {
-                await Api.SetModeAsync("direct");
-            }
-
-            await _core.CloseAllConnectionsAsync();
-
-            if (_systemProxyOn)
-            {
-                SystemProxy.Set(false, Settings.MixedPort);
-                _systemProxyOn = SystemProxy.IsEnabled();
-                OnPropertyChanged(nameof(SystemProxyOn));
-            }
-
-            Toast = "代理已暂停，代理链路已全部清理";
-        }
-        catch (Exception ex)
-        {
-            Toast = "暂停失败：" + ex.Message;
-        }
+        SystemProxyOn = true;
+        Toast = _systemProxyOn
+            ? $"代理已开启（127.0.0.1:{Settings.MixedPort}）"
+            : "内核已启动，但系统代理未设置成功，可在概览页手动打开";
     }
 
-    public async Task ResumeAsync()
+    /// <summary>关闭代理：先还原系统代理，再停止内核并清理全部代理链路</summary>
+    public async Task DisableProxyAsync()
     {
-        if (!IsPaused) return;
+        if (_systemProxyOn) SystemProxyOn = false;
+        if (_core.IsRunning) await StopCoreAsync();
 
-        try
-        {
-            Settings.IsPaused = false;
-            Settings.Mode = _modeBeforePause;
-            IsPaused = false;
-            _store.SaveSettings();
-            NotifyMode();
-
-            if (_core.IsRunning)
-            {
-                if (Settings.EnableTun) await _core.ReloadWithTunAsync(true);
-                else await Api.SetModeAsync(Settings.Mode);
-
-                _globalExit = "";
-                await EnsureGlobalRouteAsync();
-                await _core.CloseAllConnectionsAsync();
-            }
-
-            if (_proxyWasOnBeforePause && _core.IsRunning)
-            {
-                _proxyWasOnBeforePause = false;
-                SystemProxyOn = true;
-            }
-
-            Toast = "代理已恢复";
-        }
-        catch (Exception ex)
-        {
-            Toast = "恢复失败：" + ex.Message;
-        }
+        if (!_core.IsRunning) Toast = "代理已关闭";
     }
 
     // ---------- 应用分流 ----------

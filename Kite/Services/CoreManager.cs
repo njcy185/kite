@@ -191,7 +191,7 @@ public class CoreManager : IDisposable
         return await StartAsync().ConfigureAwait(false);
     }
 
-    /// <summary>按指定开关重写配置并热加载（暂停/恢复 TUN 时使用）</summary>
+    /// <summary>按指定开关重写配置并热加载（切换 TUN 时使用）</summary>
     public async Task<bool> ReloadWithTunAsync(bool tunEnabled)
     {
         try

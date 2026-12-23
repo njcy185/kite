@@ -42,8 +42,9 @@ public class AppSettings
     public bool EnableDns { get; set; } = true;
     public bool EnableBasicRules { get; set; } = true;
     public bool BlockAds { get; set; } = false;
-    public bool SystemProxyOnStart { get; set; } = false;
-    public bool AutoStartCore { get; set; } = true;
+
+    /// <summary>打开软件时是否自动开启代理（内核 + 系统代理）；默认关闭，由用户点「开启代理」</summary>
+    public bool AutoEnableProxyOnStart { get; set; } = false;
     public bool RunAtStartup { get; set; } = false;
     public int SubscriptionUpdateHours { get; set; } = 12;
     public string ActiveSubscriptionId { get; set; } = "";
@@ -58,9 +59,6 @@ public class AppSettings
     public bool DesktopShortcutCreated { get; set; } = false;
 
     public string ProxyGroupName { get; set; } = "PROXY";
-
-    /// <summary>代理已暂停：内核继续运行，但不分流任何流量（直连），且关闭系统代理与 TUN</summary>
-    public bool IsPaused { get; set; } = false;
 
     /// <summary>测试站点；为 null 表示首次运行，会写入默认的国外主流站点</summary>
     public List<TestSite>? TestSites { get; set; }

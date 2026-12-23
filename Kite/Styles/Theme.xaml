@@ -1093,8 +1093,6 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center" Margin="0,0,8,0"
                                                      Visibility="{Binding IsRunningNormal, Converter={StaticResource BoolToVis}}" />
-                                            <Ellipse Width="7" Height="7" Fill="#FBBF24" VerticalAlignment="Center" Margin="0,0,8,0"
-                                                     Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}" />
                                             <Ellipse Width="7" Height="7" Fill="#64748B" VerticalAlignment="Center" Margin="0,0,8,0"
                                                      Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}" />
                                             <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="{StaticResource SubTextBrush}"
@@ -1131,18 +1129,11 @@
                                                 <TextBlock Text="运行中" Foreground="#0A7C57" FontSize="12" />
                                             </StackPanel>
                                         </Border>
-                                        <Border CornerRadius="12" Padding="10,4" Background="{StaticResource WarnSoftBrush}"
-                                                Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <Ellipse Width="6" Height="6" Fill="{StaticResource WarnBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                <TextBlock Text="已暂停 · 全部直连" Foreground="#99600A" FontSize="12" />
-                                            </StackPanel>
-                                        </Border>
                                         <Border CornerRadius="12" Padding="10,4" Background="#F1F4F8"
                                                 Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}">
                                             <StackPanel Orientation="Horizontal">
                                                 <Ellipse Width="6" Height="6" Fill="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                                <TextBlock Text="内核未运行" Foreground="{StaticResource SubTextBrush}" FontSize="12" />
+                                                <TextBlock Text="代理未开启" Foreground="{StaticResource SubTextBrush}" FontSize="12" />
                                             </StackPanel>
                                         </Border>
 
@@ -1160,19 +1151,11 @@
                                     </StackPanel>
 
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Button Content="启动内核"
+                                        <Button Content="开启代理"
                                                 Style="{StaticResource SuccessButton}"
                                                 Command="{Binding StartCommand}"
                                                 Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}" />
-                                        <Button Content="暂停代理"
-                                                Style="{StaticResource WarnSoftButton}"
-                                                Command="{Binding PauseCommand}"
-                                                Visibility="{Binding CanPause, Converter={StaticResource BoolToVis}}" />
-                                        <Button Content="恢复代理"
-                                                Style="{StaticResource SuccessButton}"
-                                                Command="{Binding ResumeCommand}"
-                                                Visibility="{Binding CanResume, Converter={StaticResource BoolToVis}}" />
-                                        <Button Content="停止内核"
+                                        <Button Content="关闭代理"
                                                 Style="{StaticResource DangerSoftButton}"
                                                 Command="{Binding StopCommand}"
                                                 Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />

@@ -167,9 +167,8 @@ public partial class App : System.Windows.Application
             directMode.Checked = mode == "direct";
         };
 
-        menu.Items.Add("启动内核", null, async (_, _) => { if (_vm != null) await _vm.StartCoreAsync(); });
-        menu.Items.Add("暂停代理", null, async (_, _) => { if (_vm != null && !_vm.IsPaused) await _vm.PauseAsync(); });
-        menu.Items.Add("停止内核", null, async (_, _) => { if (_vm != null) await _vm.StopCoreAsync(); });
+        menu.Items.Add("开启代理", null, async (_, _) => { if (_vm != null && !_vm.IsRunning) await _vm.EnableProxyAsync(); });
+        menu.Items.Add("关闭代理", null, async (_, _) => { if (_vm != null && _vm.IsRunning) await _vm.DisableProxyAsync(); });
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
         menu.Items.Add("退出", null, (_, _) => ExitApp());
         _tray.ContextMenuStrip = menu;

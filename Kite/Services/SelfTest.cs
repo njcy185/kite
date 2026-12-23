@@ -179,23 +179,6 @@ public static class SelfTest
                 sb.AppendLine(output.Trim());
             }
 
-            sb.AppendLine();
-            sb.AppendLine("== 4. 暂停状态下的配置 ==");
-            store.Settings.IsPaused = true;
-            store.Settings.Mode = "direct";
-            store.Settings.EnableTun = true;
-
-            var pausedYaml = builder.BuildYaml();
-            var pausedStream = new YamlStream();
-            pausedStream.Load(new StringReader(pausedYaml));
-            if (pausedStream.Documents[0].RootNode is YamlMappingNode pausedRoot)
-            {
-                var hasTun = pausedRoot.Children.ContainsKey(new YamlScalarNode("tun"));
-                var mode = pausedRoot.Children.TryGetValue(new YamlScalarNode("mode"), out var mv) && mv is YamlScalarNode ms
-                    ? ms.Value
-                    : "";
-                sb.AppendLine($"暂停时包含 tun: {hasTun}（期望 False）  mode={mode}（期望 direct）");
-            }
         }
         catch (Exception ex)
         {

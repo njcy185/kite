@@ -61,8 +61,8 @@ public class ConfigBuilder
 
         if (s.EnableDns) root.Add("dns", BuildDns());
 
-        // 暂停期间不启用 TUN，除非显式指定
-        var tunEnabled = tunOverride ?? (s.EnableTun && !s.IsPaused);
+        // TUN 是否启用只看设置，除非调用方显式覆盖
+        var tunEnabled = tunOverride ?? s.EnableTun;
         if (tunEnabled) root.Add("tun", BuildTun());
 
         // ---------- 节点 ----------

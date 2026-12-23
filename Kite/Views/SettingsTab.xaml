@@ -118,11 +118,8 @@
                         <TextBlock Text="启动与行为" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
 
                         <CheckBox Style="{StaticResource Switch}"
-                                  Content="启动程序时自动启动内核"
-                                  IsChecked="{Binding Settings.AutoStartCore, Mode=TwoWay}" />
-                        <CheckBox Style="{StaticResource Switch}"
-                                  Content="启动内核后自动开启系统代理"
-                                  IsChecked="{Binding Settings.SystemProxyOnStart, Mode=TwoWay}" />
+                                  Content="启动程序时自动开启代理（内核 + 系统代理）"
+                                  IsChecked="{Binding Settings.AutoEnableProxyOnStart, Mode=TwoWay}" />
                         <CheckBox Style="{StaticResource Switch}"
                                   Content="开机自动启动"
                                   IsChecked="{Binding Settings.RunAtStartup, Mode=TwoWay}" />

@@ -29,8 +29,6 @@
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="9" Height="9" Fill="#10B981" VerticalAlignment="Center" Margin="0,0,10,0"
                                      Visibility="{Binding IsRunningNormal, Converter={StaticResource BoolToVis}}" />
-                            <Ellipse Width="9" Height="9" Fill="#F59E0B" VerticalAlignment="Center" Margin="0,0,10,0"
-                                     Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}" />
                             <Ellipse Width="9" Height="9" Fill="#94A3B8" VerticalAlignment="Center" Margin="0,0,10,0"
                                      Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}" />
                             <TextBlock Text="{Binding StatusText}" FontSize="21" FontWeight="SemiBold"
@@ -124,7 +122,7 @@
                                           StrokeLineJoin="Round" />
                             </Canvas>
 
-                            <TextBlock Text="启动内核后这里显示最近 60 秒的上下行曲线"
+                            <TextBlock Text="开启代理后这里显示最近 60 秒的上下行曲线"
                                        Style="{StaticResource Hint}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Visibility="{Binding HasTrafficData, Converter={StaticResource InvBoolToVis}}" />
