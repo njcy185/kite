@@ -2949,6 +2949,9 @@ public class MainViewModel : BaseVm
         try
         {
             UpdateText = $"正在下载 {asset.Name}…";
+            if (!_core.IsRunning && !asset.Name.StartsWith("Kite-Patch-", StringComparison.OrdinalIgnoreCase))
+                Toast = "未开启代理：完整包直连 GitHub 通常只有几 KB/s，下载停滞的话先开启代理再点「立即更新」";
+
             var progress = new Progress<string>(p => UpdateText = p);
             var file = await UpdateInstaller.DownloadAsync(asset, release.Version, progress,
                 _core.IsRunning ? Settings.MixedPort : null, System.Threading.CancellationToken.None);
