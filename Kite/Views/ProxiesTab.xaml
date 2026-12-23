@@ -91,11 +91,11 @@
                         <Button DockPanel.Dock="Right" Content="开启代理" Command="{Binding StartCommand}"
                                 VerticalAlignment="Center" Margin="12,0,0,0" />
                         <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center"
-                                   Text="代理未开启：下面是订阅缓存里的节点，仅供预览；开启代理后才能切换出口。" />
+                                   Text="代理未开启：以下是订阅里的节点，可直接测速；双击节点或点「使用」会自动开启代理并切换到该节点。" />
                     </DockPanel>
                 </Border>
 
-                <TextBlock DockPanel.Dock="Top" Text="双击节点可直接切换为当前出口；延迟取自「测试」页里排在最前的启用测试点"
+                <TextBlock DockPanel.Dock="Top" Text="双击节点或点「使用」即切换出口，代理未开启时会先自动开启；延迟取自「测试」页里排在最前的启用测试点"
                            Style="{StaticResource Hint}" Margin="0,0,0,10" />
 
                 <Grid>
@@ -171,11 +171,24 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <TextBlock Text="内核启动后可在这里查看并切换节点"
-                               Style="{StaticResource Hint}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Visibility="{Binding IsStopped, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="还没有可显示的节点，先到「订阅」页添加订阅">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Hint}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding NodeList.Count}" Value="0" />
+                                            <Condition Binding="{Binding IsStopped}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
 
                     <TextBlock Text="没有匹配的节点，试试清空搜索词"
                                HorizontalAlignment="Center"

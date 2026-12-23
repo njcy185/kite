@@ -52,6 +52,10 @@ public class NodeVm : BaseVm
     public string Name { get; set; } = "";
     public string Type { get; set; } = "";
 
+    /// <summary>节点服务器地址，仅订阅缓存预览时有值，用于未开启代理时估算延迟</summary>
+    public string Server { get; set; } = "";
+    public int Port { get; set; }
+
     public int DelayMs
     {
         get => _delayMs;
@@ -885,7 +889,7 @@ public class MainViewModel : BaseVm
     {
         NodeList.Clear();
 
-        // 内核没跑时用订阅缓存的节点做只读预览（不能切换出口）
+        // 内核没跑时用订阅缓存的节点做预览（可测速，双击会自动开启代理）
         IEnumerable<NodeVm>? nodes = SelectedGroup?.Nodes;
         if (nodes == null)
         {
@@ -926,7 +930,21 @@ public class MainViewModel : BaseVm
                 var type = "";
                 if (node.Children.TryGetValue("type", out var t) && t is YamlScalarNode ts) type = ts.Value ?? "";
 
-                _offlineNodes.Add(new NodeVm { Name = scalar.Value, Type = type, DelayText = "—" });
+                var server = "";
+                if (node.Children.TryGetValue("server", out var s) && s is YamlScalarNode ss) server = ss.Value ?? "";
+
+                var port = 0;
+                if (node.Children.TryGetValue("port", out var p) && p is YamlScalarNode ps
+                    && int.TryParse(ps.Value, out var parsedPort)) port = parsedPort;
+
+                _offlineNodes.Add(new NodeVm
+                {
+                    Name = scalar.Value,
+                    Type = type,
+                    Server = server,
+                    Port = port,
+                    DelayText = "—"
+                });
             }
         }
 
@@ -1299,6 +1317,7 @@ public class MainViewModel : BaseVm
         StartStatusTimer();
 
         if (Settings.AutoEnableProxyOnStart) await EnableProxyAsync();
+        else LoadOfflineNodes(); // 不自动开代理时也先把订阅里的节点列出来
 
         _ = Task.Run(AutoUpdateLoopAsync);
         _ = CheckUpdateAsync(silent: true);
@@ -1906,7 +1925,13 @@ public class MainViewModel : BaseVm
     /// <summary>节点测速：优先用已添加并启用的测试点逐个测，没有测试点才回退到设置里的测速地址</summary>
     public async Task TestDelayAsync(NodeVm? node)
     {
-        if (node == null || !_core.IsRunning) return;
+        if (node == null) return;
+
+        if (!_core.IsRunning)
+        {
+            await TestDelayByTcpAsync(node);
+            return;
+        }
 
         node.DelayText = "测速中";
         node.DelayDetail = "";
@@ -1938,10 +1963,61 @@ public class MainViewModel : BaseVm
 
     public async Task TestAllDelaysAsync()
     {
-        if (SelectedGroup == null || !_core.IsRunning) return;
-        var tasks = SelectedGroup.Nodes.Select(TestDelayAsync).ToArray();
-        await Task.WhenAll(tasks);
-        Toast = "测速完成";
+        var nodes = NodeList.ToList();
+        if (nodes.Count == 0)
+        {
+            Toast = "没有可测速的节点";
+            return;
+        }
+
+        var offline = !_core.IsRunning;
+        Toast = offline ? "代理未开启：正在用 TCP 握手估算延迟…" : "正在测速…";
+
+        await Task.WhenAll(nodes.Select(TestDelayAsync));
+
+        Toast = offline ? "测速完成（未开启代理时按 TCP 握手估算）" : "测速完成";
+    }
+
+    /// <summary>未开启代理时直接连节点服务器端口，用 TCP 握手耗时估一个延迟（UDP 类节点测不了）</summary>
+    private async Task TestDelayByTcpAsync(NodeVm node)
+    {
+        node.DelayText = "测速中";
+        node.DelayDetail = "";
+
+        var udpOnly = node.Type.ToLowerInvariant() is "hysteria" or "hysteria2" or "hy2" or "tuic" or "wireguard";
+        if (udpOnly || string.IsNullOrWhiteSpace(node.Server) || node.Port <= 0)
+        {
+            node.DelayMs = 0;
+            node.DelayText = "—";
+            node.DelayDetail = udpOnly
+                ? $"{node.Type} 走 UDP，未开启代理时无法估算延迟，开启代理后再测"
+                : "订阅缓存里没有服务器地址，开启代理后再测";
+            if (SortNodesByDelay) ApplyNodeFilter();
+            return;
+        }
+
+        var sw = Stopwatch.StartNew();
+        var ok = false;
+        try
+        {
+            using var client = new System.Net.Sockets.TcpClient();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            await client.ConnectAsync(node.Server, node.Port, cts.Token).ConfigureAwait(false);
+            ok = client.Connected;
+        }
+        catch
+        {
+            // 连不上就是超时/不可达，直接体现在延迟列
+        }
+
+        sw.Stop();
+
+        node.DelayMs = ok ? (int)sw.ElapsedMilliseconds : 0;
+        node.DelayText = ok ? node.DelayMs + " ms" : "超时";
+        node.DelayDetail = ok
+            ? $"未开启代理，TCP 连接 {node.Server}:{node.Port} 的握手耗时"
+            : $"未开启代理，TCP 连接 {node.Server}:{node.Port} 失败";
+        if (SortNodesByDelay) ApplyNodeFilter();
     }
 
     private List<TestSite> EnabledTestSites() =>
@@ -2141,13 +2217,31 @@ public class MainViewModel : BaseVm
 
     public async Task SelectNodeAsync(NodeVm? node)
     {
+        if (node == null) return;
+
+        // 未开启代理时列表里是订阅缓存预览，双击/「使用」直接顺手把代理打开，不再让用户多按一次
         if (!_core.IsRunning)
         {
-            Toast = "代理未开启，先点「开启代理」再切换节点";
+            Toast = $"正在开启代理并切换到 {node.Name}…";
+            await EnableProxyAsync();
+            if (!_core.IsRunning) return;
+        }
+
+        // 优先在正在查看的分组里切换，其次找包含该节点的分组
+        var group = SelectedGroup != null && SelectedGroup.Nodes.Any(n => n.Name == node.Name)
+            ? SelectedGroup
+            : Groups.FirstOrDefault(g => g.Nodes.Any(n => n.Name == node.Name));
+
+        if (group == null)
+        {
+            Toast = $"配置里没有找到节点 {node.Name}，试试「刷新列表」";
             return;
         }
 
-        await SelectNodeInGroupAsync(SelectedGroup, node);
+        if (!ReferenceEquals(group, SelectedGroup)) SelectedGroup = group;
+
+        var target = group.Nodes.FirstOrDefault(n => n.Name == node.Name) ?? node;
+        await SelectNodeInGroupAsync(group, target);
     }
 
     /// <summary>在指定分组里切换节点：代理页双击和概览下拉共用</summary>
