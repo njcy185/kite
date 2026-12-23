@@ -347,24 +347,6 @@ public class TestSite : NotifyBase
     public bool Enabled { get => _enabled; set => Set(ref _enabled, value); }
 }
 
-/// <summary>默认测试站点：国外主流服务</summary>
-public static class TestSiteDefaults
-{
-    public static List<TestSite> Create() => new()
-    {
-        new TestSite { Name = "Google", Url = "https://www.google.com/generate_204" },
-        new TestSite { Name = "GitHub", Url = "https://github.com" },
-        new TestSite { Name = "TikTok", Url = "https://www.tiktok.com" },
-        new TestSite { Name = "YouTube", Url = "https://www.youtube.com" },
-        new TestSite { Name = "X", Url = "https://x.com" },
-        new TestSite { Name = "Instagram", Url = "https://www.instagram.com" },
-        new TestSite { Name = "Telegram", Url = "https://core.telegram.org" },
-        new TestSite { Name = "Netflix", Url = "https://www.netflix.com" },
-        new TestSite { Name = "Wikipedia", Url = "https://www.wikipedia.org" },
-        new TestSite { Name = "Cloudflare", Url = "https://www.cloudflare.com/cdn-cgi/trace" }
-    };
-}
-
 /// <summary>导入的现成 Clash 配置文件</summary>
 public class ImportedProfile
 {

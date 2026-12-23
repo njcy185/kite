@@ -369,25 +369,8 @@
                                 </Border>
                                 <TextBlock Text="添加规则集" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="规则集由内核联网拉取并缓存，适合大量域名 / IP 规则。内置 Loyalsoldier、MetaCubeX、ACL4SSR 等预设。"
+                            <TextBlock Text="规则集由内核联网拉取并缓存，适合大量域名 / IP 规则。程序不预置规则集，填上自己的地址添加即可。"
                                        Style="{StaticResource Hint}" Margin="0,4,0,16" />
-
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="340" />
-                                    <ColumnDefinition Width="10" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ComboBox Grid.Column="0"
-                                          ItemsSource="{Binding Presets}"
-                                          SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
-                                          DisplayMemberPath="Name" />
-                                <Button Grid.Column="2"
-                                        Content="添加预设"
-                                        Style="{StaticResource PrimaryButton}"
-                                        Command="{Binding AddPresetCommand}"
-                                        Margin="0" />
-                            </Grid>
 
                             <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>

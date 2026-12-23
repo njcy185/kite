@@ -320,7 +320,6 @@ public class MainViewModel : BaseVm
     private string _downSpeedText = "0 B/s";
     private string _toast = "";
     private GroupVm? _selectedGroup;
-    private RuleProvider? _selectedPreset;
     /// <summary>全局模式下 GLOBAL selector 的当前出口（应用会把它固定在主分组上）</summary>
     private string _globalExit = "";
 
@@ -597,8 +596,6 @@ public class MainViewModel : BaseVm
         LogView.Add(new LogEntryVm(line, LogLevelOf(line), LogSearch.Trim()));
         while (LogView.Count > 800) LogView.RemoveAt(0);
     }
-
-    public ObservableCollection<RuleProvider> Presets { get; } = new(RulePresets.All);
 
     public ObservableCollection<string> RuleTypes { get; } = new()
     {
@@ -917,12 +914,6 @@ public class MainViewModel : BaseVm
         foreach (var node in nodes) NodeList.Add(node);
     }
 
-    public RuleProvider? SelectedPreset
-    {
-        get => _selectedPreset;
-        set => Set(ref _selectedPreset, value);
-    }
-
     public string CurrentNodeText
     {
         get
@@ -1137,7 +1128,6 @@ public class MainViewModel : BaseVm
     public RelayCommand AddSiteRuleCommand { get; }
     public RelayCommand DeleteSiteRuleCommand { get; }
     public RelayCommand AddProviderCommand { get; }
-    public RelayCommand AddPresetCommand { get; }
     public RelayCommand DeleteProviderCommand { get; }
     public RelayCommand UpdateProviderCommand { get; }
     public RelayCommand UpdateAllProvidersCommand { get; }
@@ -1146,7 +1136,6 @@ public class MainViewModel : BaseVm
     public RelayCommand DeleteTestSiteCommand { get; }
     public RelayCommand MoveTestSiteUpCommand { get; }
     public RelayCommand MoveTestSiteDownCommand { get; }
-    public RelayCommand ResetTestSitesCommand { get; }
     public RelayCommand RunSiteTestCommand { get; }
 
     public RelayCommand ImportProfileCommand { get; }
@@ -1239,7 +1228,6 @@ public class MainViewModel : BaseVm
         AddSiteRuleCommand = new RelayCommand(_ => AddSiteRule());
         DeleteSiteRuleCommand = new RelayCommand(p => DeleteSiteRule(p as SiteRule));
         AddProviderCommand = new RelayCommand(_ => AddProvider());
-        AddPresetCommand = new RelayCommand(_ => AddPreset());
         DeleteProviderCommand = new RelayCommand(p => DeleteProvider(p as RuleProvider));
         UpdateProviderCommand = new RelayCommand(async p => await UpdateProviderAsync(p as RuleProvider));
         UpdateAllProvidersCommand = new RelayCommand(async _ => await UpdateAllProvidersAsync());
@@ -1248,7 +1236,6 @@ public class MainViewModel : BaseVm
         DeleteTestSiteCommand = new RelayCommand(p => DeleteTestSite(p as TestSite));
         MoveTestSiteUpCommand = new RelayCommand(p => MoveTestSite(p as TestSite, -1));
         MoveTestSiteDownCommand = new RelayCommand(p => MoveTestSite(p as TestSite, 1));
-        ResetTestSitesCommand = new RelayCommand(_ => ResetTestSites());
         RunSiteTestCommand = new RelayCommand(async _ => await RunSiteTestAsync());
 
         ImportProfileCommand = new RelayCommand(_ => ImportProfile());
@@ -2122,23 +2109,7 @@ public class MainViewModel : BaseVm
         Toast = $"已调整顺序：{site.Name} 现在是第 {j + 1} 个测试点（延迟取最靠前的启用项）";
     }
 
-    private void ResetTestSites()
-    {
-        foreach (var s in TestSites.ToList()) UnhookTestSite(s);
-        TestSites.Clear();
-
-        var defaults = TestSiteDefaults.Create();
-        _store.Settings.TestSites = defaults;
-        foreach (var s in defaults)
-        {
-            HookTestSite(s);
-            TestSites.Add(s);
-        }
-
-        _store.SaveSettings();
-        Toast = "已恢复默认测试站点";
-    }
-
+    /// <summary>逐个测试站点能不能访问：直连一次、经本地代理一次，两边对比</summary>
     /// <summary>逐个测试站点能不能访问：直连一次、经本地代理一次，两边对比</summary>
     public async Task RunSiteTestAsync()
     {
@@ -2569,40 +2540,6 @@ public class MainViewModel : BaseVm
         NewProviderUrl = "";
         NewProviderNoResolve = false;
         Toast = "规则集已添加，点击“应用配置”后生效";
-    }
-
-    private void AddPreset()
-    {
-        if (SelectedPreset == null)
-        {
-            Toast = "请先在下拉框里选择一个预设规则集";
-            return;
-        }
-
-        var src = SelectedPreset;
-        if (Providers.Any(p => p.Url == src.Url && p.Policy == src.Policy))
-        {
-            Toast = $"规则集“{src.Name}”已经添加过了";
-            return;
-        }
-
-        var copy = new RuleProvider
-        {
-            Name = src.Name,
-            Url = src.Url,
-            Behavior = src.Behavior,
-            Format = src.Format,
-            Policy = src.Policy,
-            NoResolve = src.NoResolve,
-            Enabled = true
-        };
-
-        _store.Rules.Providers.Add(copy);
-        HookRuleItem(copy);
-        Providers.Add(copy);
-        SaveConfigRules();
-        RebuildPolicyOptions();
-        Toast = $"已添加规则集“{copy.Name}”，点击“应用配置”后生效";
     }
 
     private void DeleteProvider(RuleProvider? p)

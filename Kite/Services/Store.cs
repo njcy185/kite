@@ -32,12 +32,8 @@ public class Store
             SaveSettings();
         }
 
-        // 首次运行（或老版本升级）时写入默认测试站点；用户删空后不再自动补回
-        if (Settings.TestSites == null)
-        {
-            Settings.TestSites = TestSiteDefaults.Create();
-            SaveSettings();
-        }
+        // 不预置任何测试站点：测试点全部由用户自己添加
+        Settings.TestSites ??= new List<TestSite>();
 
         Rules.SiteRules ??= new List<SiteRule>();
     }

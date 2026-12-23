@@ -47,18 +47,13 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="10" />
-                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox Grid.Column="0" Text="{Binding NewTestSiteName, UpdateSourceTrigger=PropertyChanged}" Tag="名称（可留空）" />
-                            <TextBox Grid.Column="2" Text="{Binding NewTestSiteUrl, UpdateSourceTrigger=PropertyChanged}" Tag="例如 https://github.com" />
+                            <TextBox Grid.Column="2" Text="{Binding NewTestSiteUrl, UpdateSourceTrigger=PropertyChanged}" Tag="例如 https://example.com" />
                             <Button Grid.Column="4"
                                     Content="添加"
                                     Style="{StaticResource PrimaryButton}"
-                                    Command="{Binding AddTestSiteCommand}" />
-                            <Button Grid.Column="6"
-                                    Content="恢复默认"
-                                    Command="{Binding ResetTestSitesCommand}"
+                                    Command="{Binding AddTestSiteCommand}"
                                     Margin="0" />
                         </Grid>
 
